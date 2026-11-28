@@ -117,7 +117,7 @@ var Shader = (function() {
 				float fltAlpha = dot(vecDirection, vecDifference);
 				float fltDiscriminant = (fltAlpha * fltAlpha) - dot(vecDifference, vecDifference) + (objSpheres[intSphere].fltRadius * objSpheres[intSphere].fltRadius);
 
-				if (fltDiscriminant < 0.01) {
+				if (fltDiscriminant < 0.0) {
 					continue;
 				}
 
@@ -182,7 +182,11 @@ var Shader = (function() {
 
 				float fltAngle = abs(dot(vecDirection, objIntersection.vecNormal));
 
-				float fltSchlick = (1.0 - objIntersection.fltReflect) + (objIntersection.fltReflect * pow(1.0 - fltAngle, 5.0));
+				float fltSchlick = 0.0;
+
+				if (objIntersection.fltReflect > 0.0) {
+					fltSchlick = objIntersection.fltReflect + ((1.0 - objIntersection.fltReflect) * pow(max(0.0, 1.0 - fltAngle), 5.0));
+				}
 
 				for (int intLight = 0; intLight < 16; intLight += 1) {
 					if (intLight == objLights_length) {
@@ -197,16 +201,20 @@ var Shader = (function() {
 
 					float fltDiffuse = dot(vecLight, objIntersection.vecNormal);
 
+					if (fltDiffuse <= 0.0) {
+						continue;
+					}
+
 					vec3 vecSpecular = vecLight - (2.0 * fltDiffuse * objIntersection.vecNormal);
 
-					float fltSpecular = max(0.01, pow(dot(vecDirection, vecSpecular), objIntersection.fltSpecular));
+					float fltSpecular = max(0.01, pow(max(0.0, dot(vecDirection, vecSpecular)), objIntersection.fltSpecular));
 
-					vecColor += fltReflect * fltSchlick * (fltDiffuse + fltSpecular) * objIntersection.vecColor * objLights[intLight].vecIntensity;
+					vecColor += fltReflect * (1.0 - fltSchlick) * (fltDiffuse + fltSpecular) * objIntersection.vecColor * objLights[intLight].vecIntensity;
 				}
 
-				vecColor += fltReflect * fltSchlick * objIntersection.vecColor * vecAmbient;
+				vecColor += fltReflect * (1.0 - fltSchlick) * objIntersection.vecColor * vecAmbient;
 
-				fltReflect *= 1.0 - fltSchlick;
+				fltReflect *= fltSchlick;
 
 				if (fltReflect < 0.01) {
 					break;
