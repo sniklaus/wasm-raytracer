@@ -33,7 +33,7 @@ static inline unsigned long long microseconds() {
 
 // ----------------------------------------------------------
 
-#define Infinity 100000000000.0
+#define Infinity 100000000000.0f
 
 struct Plane {
 	float vecLocation[3];
